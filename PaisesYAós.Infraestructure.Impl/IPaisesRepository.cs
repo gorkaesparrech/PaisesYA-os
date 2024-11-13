@@ -10,6 +10,6 @@ namespace PaisesYAños.Infraestructure.Paises
 {
     public interface IPaisesRepository
     {
-        Task<List<PaisesModel>> BuscarPaisPorAño(char initLetter, int year);
+        public Task<List<Datum>> BuscarPaises();
     }
 }

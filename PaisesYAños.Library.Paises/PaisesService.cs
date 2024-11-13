@@ -1,5 +1,6 @@
 ﻿using PaisesYAños.Domain;
 using PaisesYAños.Infraestructure.Paises;
+using PaisesYAños.Infraestructure.Paises.Models;
 using PaisesYAños.Library.Impl;
 using PaisesYAños.Library.Impl.DTOs;
 using PaisesYAños.XCutting;
@@ -14,42 +15,65 @@ namespace PaisesYAños.Library.Paises
             _paisesRepository = paisesRepository;
         }
 
-        public async Task<DatosErroresDto> BuscarPaisesAsync(char initLetter, int year)
+        public DatosErroresDto BuscarPaisesAsync(char initLetter, int year)
         {
             DatosErroresDto datosErrores = new();
-            
-            List<PaisesModel> paisModel = await _paisesRepository.BuscarPaisPorAño(initLetter, year);
 
-            if (paisModel == null || !paisModel.Any())
+            Task<List<Datum>> paisEntity = _paisesRepository.BuscarPaises();
+
+            if (paisEntity is null || paisEntity.Result is null)
             {
                 datosErrores.erroresDto = new();
                 datosErrores.paisesDto = null;
-                datosErrores?.erroresDto?.ErrorCodes.Add((int)PaisesErrorList.AñoInvalido);
+                datosErrores.erroresDto?.ErrorCodes.Add((int)PaisesErrorList.ErrorDeBaseDeDatos);
                 return datosErrores;
             }
 
-            var paisesFiltrados = paisModel.Where(p => p.ValidarFecha(year)).ToList();
-
-            if (!paisesFiltrados.Any())
+            PaisesModel paisesModelValidation = new();
+            if (paisesModelValidation.ValidarFecha(year))
             {
                 datosErrores.erroresDto = new();
                 datosErrores.paisesDto = null;
-                datosErrores?.erroresDto?.ErrorCodes.Add((int)PaisesErrorList.CaracterInvalido);
+                datosErrores.erroresDto?.ErrorCodes.Add((int)PaisesErrorList.AñoInvalido);
                 return datosErrores;
             }
 
-            List<PaisesDto> paisesDtoList = paisesFiltrados.Select(pais => new PaisesDto
+            PaisesListModel paisesList = new()
             {
-                paisName = pais.paisName?.FirstOrDefault(),
-                numPoblacion = pais.numPoblacion.FirstOrDefault(),
-                añoPais = pais.añoPais.FirstOrDefault()
-            }).ToList();
-
-            datosErrores = new()
-            {
-                paisesDto = paisesDtoList,
-                erroresDto = null
+                Paises = new()
             };
+
+            foreach (Datum datum in paisEntity.Result)
+            {
+                paisesList.Paises.Add(
+                    new PaisesModel()
+                    {
+                        paisName = datum.pais,
+                        añoPais = year,
+                        //A las listas se les pueden hacer Where, first, select, etc. el ??0 es bueno ponerlo siempre
+                        numPoblacion = datum.populationCounts.Where(x => x.year == year).FirstOrDefault()?.value ?? 0,
+                    });
+            }
+
+            List<PaisesModel>? listaPaisesFiltrados = paisesList.GetCountriesStartingByWithYear(initLetter, year);
+            if(listaPaisesFiltrados is null)
+            {
+                datosErrores.erroresDto = new();
+                datosErrores.paisesDto = null;
+                datosErrores.erroresDto?.ErrorCodes.Add((int)PaisesErrorList.CaracterInvalido);
+                return datosErrores;
+            }
+
+            datosErrores.paisesDto = new();
+            foreach (PaisesModel paisesModel in listaPaisesFiltrados)
+            {
+                datosErrores.paisesDto.Add(new()
+                {
+                    paisName = paisesModel.paisName,
+                    añoPais = paisesModel.añoPais,
+                    numPoblacion = paisesModel.numPoblacion
+                });
+            }
 
             return datosErrores;
         }

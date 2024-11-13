@@ -21,7 +21,7 @@ namespace PaisesYAños.Presentation.Controllers
         [HttpGet("GetPaises")]
         public async Task<ActionResult> GetPaises(char initLetter, int year)
         {
-            DatosErroresDto paisesDtos = await _paisesService.BuscarPaisesAsync(initLetter, year);
+            DatosErroresDto paisesDtos = _paisesService.BuscarPaisesAsync(initLetter, year);
             if (paisesDtos.paisesDto == null)
             {
                 return (PaisesErrorList)paisesDtos.erroresDto.ErrorCodes.First() switch

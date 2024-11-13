@@ -5,6 +5,6 @@ namespace PaisesYAños.Library.Impl
 {
     public interface IPaisesService
     {
-        public Task<DatosErroresDto> BuscarPaisesAsync(char initLetter, int year);
+        public DatosErroresDto BuscarPaisesAsync(char initLetter, int year);
     }
 }
